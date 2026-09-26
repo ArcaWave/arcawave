@@ -16,8 +16,9 @@ const ABOUT = {
 // TODO: confirm the list — these came from the previous site's partner cards
 const PARTNERS = [
   { name: 'Seoul National University', src: '/assets/images/partners/snu.svg', h: 96 },
-  { name: 'KAIST', src: '/assets/images/partners/kaist.png', h: 90 },
-  { name: 'UC Berkeley', src: '/assets/images/partners/berkeley.svg', h: 96 },
+  { name: 'KAIST', src: '/assets/images/partners/kaist.webp', h: 90 },
+  { name: 'UC Berkeley', src: '/assets/images/partners/berkeley.webp', h: 96 },
+  { name: 'Purdue University', src: '/assets/images/partners/purdue.webp', h: 84 },
 ]
 
 /** small entrance: rise + fade, re-plays whenever it scrolls into view */
@@ -93,7 +94,7 @@ const Vision = () => {
                     Partners &amp; collaborators
                   </p>
                 </Reveal>
-                <div className="mt-8 md:mt-10 flex flex-wrap items-center gap-x-12 gap-y-10 md:gap-x-16">
+                <div className="mt-8 md:mt-10 flex flex-wrap items-center gap-x-5 gap-y-8 md:gap-x-10">
                   {PARTNERS.map((pt, i) => (
                     <motion.div
                       key={pt.name}

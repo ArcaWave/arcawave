@@ -17,7 +17,7 @@ export const ITEMS = [
     title: 'MongleKids',
     caption: 'AI Creative Companion · Anywhere',
     point: 'A creative AI companion that grows with every child, wherever they are.',
-    img: '/assets/images/work/monglekids-01-poster.jpg',
+    img: '/assets/images/work/monglekids-01-poster.webp',
     video: { mp4: '/assets/videos/work/monglekids-01.mp4', webm: '/assets/videos/work/monglekids-01.webm' },
     pos: '50% 50%',
     href: 'https://monglekids.com',
@@ -28,21 +28,21 @@ export const ITEMS = [
     title: 'Exhibitions',
     caption: 'Interactive AI Experiences · Public Spaces',
     point: 'Public spaces that see who is there and play back.',
-    img: '/assets/images/work/hyundai-pangyo-01.jpg',
+    img: '/assets/images/work/hyundai-pangyo-01.webp',
     pos: '35% 55%',
     // clicking opens these in a full-screen view (newest first)
     works: [
       {
         title: 'AI Creation Exhibition',
         caption: '2026 Sep · The Hyundai Pangyo',
-        img: '/assets/images/work/hyundai-pangyo-01.jpg',
+        img: '/assets/images/work/hyundai-pangyo-01.webp',
         pos: '35% 55%',
         desc: 'Mongle House at The Hyundai Pangyo: an autumn playground where children drew, built, and brought their own creations to life with AI.',
       },
       {
         title: 'Summer Creativity Lab',
         caption: '2026 Jul · Austin, TX',
-        img: '/assets/images/work/austin-lab-01.jpg',
+        img: '/assets/images/work/austin-lab-01.webp',
         pos: '50% 45%',
         desc: 'A pop-up creation lab in Austin where kids turned real vegetables into living creatures with MongleKids.',
       },
@@ -53,7 +53,7 @@ export const ITEMS = [
     title: 'Gamani : Classroom Intelligence',
     caption: 'Safety & Learning Intelligence · Classrooms',
     point: 'One device that keeps the classroom safe and shows how each child learns.',
-    img: '/assets/images/work/gamani-01.jpg',
+    img: '/assets/images/work/gamani-01.webp',
     pos: '50% 50%',
     // TODO: link or works list once there is somewhere to go
   },
@@ -127,6 +127,7 @@ const Build = () => {
 
 /** One work: a torn fragment + caption + title. */
 const Card = ({ item, i, lit, onOpen }) => {
+  const near = useNearViewport()
   const mask = `url(/assets/masks/torn-${(i % 3) + 1}.png)`
   const Wrap = item.href ? 'a' : onOpen ? 'button' : 'div'
 
@@ -151,6 +152,7 @@ const Card = ({ item, i, lit, onOpen }) => {
       >
         {item.video ? (
           <video
+            ref={near.ref}
             className="absolute inset-0 w-full h-full object-cover fragment-img"
             style={{ objectPosition: item.pos }}
             poster={item.img}
@@ -158,15 +160,17 @@ const Card = ({ item, i, lit, onOpen }) => {
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="none"
           >
-            <source src={item.video.webm} type="video/webm" />
-            <source src={item.video.mp4} type="video/mp4" />
+            {near.on && <source src={item.video.webm} type="video/webm" />}
+            {near.on && <source src={item.video.mp4} type="video/mp4" />}
           </video>
         ) : (
           <img
             src={item.img}
             alt=""
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover fragment-img"
             style={{ objectPosition: item.pos }}
             draggable={false}
@@ -203,6 +207,28 @@ const Card = ({ item, i, lit, onOpen }) => {
       )}
     </Wrap>
   )
+}
+
+/** true once the element comes within ~600px of the viewport (then stays true) */
+function useNearViewport() {
+  const ref = useRef(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || on) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setOn(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '600px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [on])
+  return { ref, on }
 }
 
 export default Build

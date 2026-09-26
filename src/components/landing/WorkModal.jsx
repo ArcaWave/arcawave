@@ -114,7 +114,7 @@ const WorkModal = ({ item, onClose }) => {
                       maskSize: '100% 100%',
                     }}
                   >
-                    <img src={w.img} alt={w.title} className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: w.pos }} draggable={false} />
+                    <img src={w.img} alt={w.title} decoding="async" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: w.pos }} draggable={false} />
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-3 pl-[3%]">
                     <span className="mono" style={{ background: 'var(--accent)', color: '#fff', padding: '4px 7px' }}>

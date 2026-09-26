@@ -39,25 +39,30 @@ const HeroScan = () => {
     [],
   )
 
-  // load tracking data + preload images once
+  // load scene 1 first and start; the other scenes stream in behind it
   useEffect(() => {
     let alive = true
-    Promise.all(
-      SCENES.map(async (s) => {
-        const track = await fetch(`/assets/scenes/${s.name}/track.json`).then((r) => r.json())
-        await Promise.all(
-          ['chunk', 'people'].map(
-            (k) =>
-              new Promise((res) => {
-                const im = new Image()
-                im.onload = im.onerror = res
-                im.src = `/assets/scenes/${s.name}/${k}.webp`
-              }),
-          ),
-        )
-        return { ...s, track }
-      }),
-    ).then((d) => alive && setData(d))
+    const load = async (s) => {
+      const track = await fetch(`/assets/scenes/${s.name}/track.json`).then((r) => r.json())
+      await Promise.all(
+        ['chunk', 'people'].map(
+          (k) =>
+            new Promise((res) => {
+              const im = new Image()
+              im.onload = im.onerror = res
+              im.src = `/assets/scenes/${s.name}/${k}.webp`
+            }),
+        ),
+      )
+      return { ...s, track }
+    }
+    ;(async () => {
+      const first = await load(SCENES[0])
+      if (!alive) return
+      setData([first])
+      const rest = await Promise.all(SCENES.slice(1).map(load))
+      if (alive) setData([first, ...rest])
+    })()
     return () => {
       alive = false
     }
