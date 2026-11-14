@@ -54,12 +54,12 @@ const Core = () => {
   // on the two-track screen so it does not flick past
   const p = useTransform(raw, (v) => Math.min(1, v / SPLIT))
 
-  // the hold (after SPLIT) plays two beats: Safety first, then Learning
+  // the hold (after SPLIT) plays two beats: Aggression first, then Early Detection
   const hold = useTransform(raw, (v) => Math.max(0, Math.min(1, (v - SPLIT) / (1 - SPLIT))))
-  const beatSafety = useTransform(hold, [0.04, 0.46], [0, 1])
-  const beatLearning = useTransform(hold, [0.54, 0.96], [0, 1])
-  const safetyDim = useTransform(hold, [0.46, 0.56], [1, 0.35])
-  const learningDim = useTransform(hold, [0, 0.46, 0.56], [0.35, 0.35, 1])
+  const beatAggression = useTransform(hold, [0.04, 0.46], [0, 1])
+  const beatEarly = useTransform(hold, [0.54, 0.96], [0, 1])
+  const aggressionDim = useTransform(hold, [0.46, 0.56], [1, 0.35])
+  const earlyDim = useTransform(hold, [0, 0.46, 0.56], [0.35, 0.35, 1])
 
   // words + final block (DOM, on top of the canvas)
   const finalOpacity = useTransform(p, [0.85, 0.91], [0, 1])
@@ -301,8 +301,8 @@ const Core = () => {
           <div className="max-w-[1240px] w-full mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-16">
               {TRACKS.map((t) => (
-                <motion.div key={t.title} style={{ opacity: t.mode === 'safety' ? safetyDim : learningDim }}>
-                  <TrackVisual mode={t.mode} scene={t.scene} beat={t.mode === 'safety' ? beatSafety : beatLearning} />
+                <motion.div key={t.title} style={{ opacity: t.mode === 'aggression' ? aggressionDim : earlyDim }}>
+                  <TrackVisual mode={t.mode} scene={t.scene} pick={t.pick} beat={t.mode === 'aggression' ? beatAggression : beatEarly} />
                   <h3 className="display text-white mt-4 md:mt-8" style={{ fontSize: 'clamp(26px, 4.6vw, 64px)' }}>
                     {t.title}
                   </h3>
@@ -327,33 +327,39 @@ const Core = () => {
 }
 
 // TODO: draft copy — replace with the company's own words
+// The two axes Gamani works on (team decision, Nov 2026). The device stays non-identifying:
+// children are numbered per day, records are pose replays, and nothing here is a diagnosis.
 const TRACKS = [
   {
-    title: 'Safety',
-    mode: 'safety',
-    scene: '03-playground',
-    body: 'Falls, collisions, a child alone too long. The space alerts in the moment and writes the safety report afterwards.',
-    tags: ['real-time alerts', 'incident detection', 'safety reports'],
+    title: 'Aggression',
+    mode: 'aggression',
+    scene: '02-classroom-play',
+    pick: [1, 2], // the two children closest together in this scene
+    body: 'Fights, rough contact, a child getting hurt. The space flags the moment and keeps a pose-only replay, so teachers have a clear record of what happened.',
+    tags: ['rough-contact alerts', 'pose replay', 'incident records'],
   },
   {
-    title: 'Learning',
-    mode: 'learning',
+    title: 'Early Detection',
+    mode: 'early',
     scene: '01-classroom-desk',
-    body: 'Focus, activity, who plays with whom. The same eyes read how each child engages, and turn it into reports teachers and parents can act on.',
-    tags: ['focus & activity', 'participation', 'learning reports'],
+    pick: [3], // the child whose pattern the sample follows
+    body: 'Small patterns that repeat for weeks: leaving the seat, repeated movement, staying apart. Observation records that help teachers and specialists act sooner, never a diagnosis.',
+    tags: ['weekly patterns', 'personal baseline', 'observation records'],
   },
 ]
 
 /**
- * TrackVisual — a small live sample of one track, drawn on a real scene.
- *   safety:   one child is flagged; rings spread from them, an alert chip pulses.
- *   learning: every child gets a small focus meter that fills up.
+ * TrackVisual — a small live sample of one axis, drawn on a real scene.
+ *   aggression: two children close in; when the gap closes, a rough-contact alert fires
+ *               and a ±5 s pose replay is kept for teacher review.
+ *   early:      days pass with scroll; one numbered child's "away from seat" count climbs
+ *               above their own baseline and is noted as a pattern, not a diagnosis.
  */
-const TrackVisual = ({ mode, scene, beat }) => {
+const TrackVisual = ({ mode, scene, pick = [], beat }) => {
   const [track, setTrack] = useState(null)
   const stageRef = useRef(null)
   const [k, setK] = useState(2)
-  const [t, setT] = useState(0) // 0..1 within this track's beat
+  const [t, setT] = useState(0) // 0..1 within this axis's beat
   useEffect(() => {
     let alive = true
     fetch(`/assets/scenes/${scene}/track.json`).then((r) => r.json()).then((d) => alive && setTrack(d))
@@ -377,26 +383,38 @@ const TrackVisual = ({ mode, scene, beat }) => {
   }, [beat])
 
   const base = `/assets/scenes/${scene}`
-  const flagged = mode === 'safety' ? 2 : -1 // the child climbing the rope ladder
-  const focus = [0.82, 0.64, 0.91, 0.47, 0.73]
-
-  // safety: time passes with scroll; the alert fires at ALERT_AT
+  const isAgg = mode === 'aggression'
   const ALERT_AT = 0.55
-  const height = (2.2 * Math.min(1, t / ALERT_AT)).toFixed(1) // metres climbed
-  const alert = mode === 'safety' && t >= ALERT_AT
+  const alert = t >= ALERT_AT
   const logged = t >= 0.82
+  const RED = '#FF4D4D'
 
-  // learning: meters fill with scroll
-  const fill = Math.min(1, t / 0.7)
-  const avg = Math.round((focus.reduce((a, b) => a + b, 0) / focus.length) * 100 * fill)
+  // aggression: gap between the two picked children shrinks with scroll
+  const gap = (1.8 * (1 - Math.min(1, t / ALERT_AT)) + 0.1).toFixed(1)
+  // early detection: day counter and the picked child's "away from seat" rate vs. baseline
+  const day = Math.max(1, Math.round(1 + 27 * Math.min(1, t / 0.75)))
+  const rate = Math.round(2 + 6 * Math.min(1, Math.max(0, (t - 0.15) / 0.6)))
 
-  const chipFor = (q, i) => {
-    if (mode === 'learning') return { ...q, label: `focus ${Math.round(focus[i % focus.length] * 100 * fill)}%` }
-    return q
-  }
+  const accent = alert ? (isAgg ? RED : 'var(--accent)') : 'var(--accent)'
+  const value = isAgg ? gap : String(rate)
+  const unit = isAgg ? 'm' : '× / hr'
+  // the brand blue is too dark on near-black, so readouts use lifted tones of the same hues
+  const LIFT = isAgg ? '#FF6B6B' : '#9AA8FF'
+  const readoutLabel = isAgg ? (alert ? 'rough contact' : 'gap between two') : 'away from seat'
+  const readoutSub = !isAgg && alert ? 'baseline 2×' : null
 
   return (
     <div className="relative">
+      <div className="mono mb-2 pl-[3%] hidden md:block" style={{ color: 'rgba(255,255,255,0.55)' }}>
+          {isAgg ? (
+            'aggression · live'
+          ) : (
+            <>
+              <span className="hidden md:inline">early detection · day {day} of 28</span>
+              <span className="md:hidden">day {day} / 28</span>
+            </>
+          )}
+        </div>
       <div
         ref={stageRef}
         className="relative w-full overflow-hidden"
@@ -412,84 +430,129 @@ const TrackVisual = ({ mode, scene, beat }) => {
         <img src={`${base}/people.webp`} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ filter: 'grayscale(0.7) brightness(0.85)' }} draggable={false} />
         {track && (
           <svg className="absolute inset-0 w-full h-full overflow-visible" viewBox={`0 0 ${track.width} ${track.height}`}>
-            {track.people.map((q, i) => {
+            {(() => {
               const W = track.width
               const H = track.height
-              const [x0, y0, x1, y1] = [q.box[0] * W, q.box[1] * H, q.box[2] * W, q.box[3] * H]
-              const cx = (x0 + x1) / 2
-              const isFlag = i === flagged
-              const color = isFlag && alert ? '#FF4D4D' : 'var(--accent)'
-              return (
-                <g key={q.id}>
-                  {isFlag && alert &&
-                    [0, 1, 2].map((r) => (
-                      <ellipse
-                        key={r}
-                        cx={cx}
-                        cy={y1}
-                        rx={(x1 - x0) * 0.9}
-                        ry={(x1 - x0) * 0.32}
-                        fill="none"
-                        stroke="#FF4D4D"
-                        strokeWidth="1.5"
-                        vectorEffect="non-scaling-stroke"
-                        className="sv-ring"
-                        style={{ animationDelay: `${r * 0.7}s`, transformOrigin: `${cx}px ${y1}px` }}
-                      />
-                    ))}
-                  <Track p={chipFor(q, i)} W={W} H={H} k={k} animate={false} showChip={!isFlag && mode === 'learning'} />
-                  {isFlag && (
-                    <g>
-                      <rect x={x0} y={y0 - 19 * k} width={(alert ? 17 * 6.4 + 14 : 14 * 6.4 + 14) * k} height={15 * k} fill={color} className={alert ? 'sv-pulse' : ''} />
-                      <text x={x0 + 6 * k} y={y0 - 19 * k + 15 * k * 0.72} fontFamily="var(--font-mono)" fontSize={9.5 * k} letterSpacing="0.05em" fill="#fff">
-                        {alert ? 'alert · fall risk' : `climbing · ${height} m`}
-                      </text>
-                    </g>
-                  )}
-                  {mode === 'learning' && (
-                    <>
-                      <rect x={x0} y={y1 + 6 * k} width={x1 - x0} height={3 * k} fill="rgba(255,255,255,0.18)" />
-                      <rect x={x0} y={y1 + 6 * k} width={(x1 - x0) * focus[i % focus.length] * fill} height={3 * k} fill="var(--accent)" />
-                    </>
-                  )}
+              const P = track.people
+              const box = (q) => [q.box[0] * W, q.box[1] * H, q.box[2] * W, q.box[3] * H]
+              const chip = (x0, y, text, fill, cls) => {
+                const cw = (text.length * 6.1 + 14) * k
+                const x = Math.max(W * 0.1, Math.min(x0, W * 0.88 - cw))
+                return (
+                <g>
+                  <rect x={x} y={y - 19 * k} width={(text.length * 6.1 + 14) * k} height={15 * k} fill={fill} className={cls} />
+                  <text x={x + 6 * k} y={y - 19 * k + 15 * k * 0.72} fontFamily="var(--font-mono)" fontSize={9.5 * k} letterSpacing="0.05em" fill="#fff">
+                    {text}
+                  </text>
                 </g>
+                )
+              }
+              const others = P.filter((_, i) => !pick.includes(i))
+              const picked = pick.map((i) => P[i]).filter(Boolean)
+
+              if (isAgg && picked.length === 2) {
+                const [a, b] = picked.map(box)
+                const ca = [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2]
+                const cb = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
+                const mid = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2]
+                const ux = Math.min(a[0], b[0])
+                const uy = Math.min(a[1], b[1])
+                return (
+                  <>
+                    {others.map((q) => (
+                      <Track key={q.id} p={q} W={W} H={H} k={k} animate={false} showChip={false} />
+                    ))}
+                    {picked.map((q) => (
+                      <Track key={q.id} p={q} W={W} H={H} k={k} animate={false} showChip={false} />
+                    ))}
+                    {/* the link between the two: dashed while closing in, solid red on contact */}
+                    <line
+                      x1={ca[0]} y1={ca[1]} x2={cb[0]} y2={cb[1]}
+                      stroke={alert ? RED : 'rgba(255,255,255,0.75)'}
+                      strokeWidth={alert ? 2 : 1}
+                      strokeDasharray={alert ? undefined : `${4 * k} ${3 * k}`}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    {alert &&
+                      [0, 1, 2].map((r) => (
+                        <circle
+                          key={r}
+                          cx={mid[0]} cy={mid[1]} r={(a[2] - a[0]) * 0.55}
+                          fill="none" stroke={RED} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+                          className="sv-ring"
+                          style={{ animationDelay: `${r * 0.7}s`, transformOrigin: `${mid[0]}px ${mid[1]}px` }}
+                        />
+                      ))}
+                    {/* one box around the pair once it is an incident */}
+                    {alert && (
+                      <rect
+                        x={ux - 6 * k} y={uy - 6 * k}
+                        width={Math.max(a[2], b[2]) - ux + 12 * k} height={Math.max(a[3], b[3]) - uy + 12 * k}
+                        fill="none" stroke={RED} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+                      />
+                    )}
+                    {chip(ux - 6 * k, uy - 6 * k, alert ? 'alert · rough contact' : 'two children · closing in', alert ? RED : 'var(--accent)', alert ? 'sv-pulse' : '')}
+                  </>
+                )
+              }
+
+              // early detection
+              const q = picked[0]
+              const qb = q ? box(q) : null
+              return (
+                <>
+                  {others.map((o) => (
+                    <Track key={o.id} p={o} W={W} H={H} k={k} animate={false} showChip={false} />
+                  ))}
+                  {q && <Track p={q} W={W} H={H} k={k} animate={false} showChip={false} />}
+                  {qb && chip(qb[0], qb[1], alert ? 'No. 4 · pattern' : `No. 4 · day ${day}`, 'var(--accent)', alert ? 'sv-pulse' : '')}
+                  {/* the seat zone this child keeps leaving */}
+                  {qb && (
+                    <rect
+                      x={qb[0] - 10 * k} y={qb[3] - (qb[3] - qb[1]) * 0.45}
+                      width={qb[2] - qb[0] + 20 * k} height={(qb[3] - qb[1]) * 0.45 + 8 * k}
+                      fill="rgba(55,76,193,0.12)" stroke="var(--accent)" strokeWidth="1"
+                      strokeDasharray={`${3 * k} ${3 * k}`} vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+                </>
               )
-            })}
+            })()}
           </svg>
         )}
-        <div className="absolute left-[4%] top-[6%] mono" style={{ color: 'rgba(255,255,255,0.7)' }}>
-          {mode === 'safety' ? 'safety · live' : 'learning · this week'}
-        </div>
       </div>
-        {/* below the visual: outcome line (left) and, on phones, the big number (right) */}
-      <div className="mt-3 flex items-end justify-between gap-4">
-      {/* the outcome line, written once the event has played out */}
-      <div
-        className="mono pl-[3%] transition-opacity duration-500 text-[10px] md:text-[11px] leading-snug"
-        style={{ color: mode === 'safety' ? '#FF4D4D' : 'var(--accent)', opacity: logged ? 1 : 0 }}
-      >
-        {mode === 'safety' ? (
-          <>
-            <span className="hidden md:inline">fall risk logged · 14:32 · playground · 2 staff notified</span>
-            <span className="md:hidden">fall risk logged · 2 staff notified</span>
-          </>
-        ) : (
-          <>
-            <span className="hidden md:inline">weekly report ready · focus ↑12% · participation 4 / 5</span>
-            <span className="md:hidden">weekly report ready · focus ↑12%</span>
-          </>
-        )}
-      </div>
-      {/* the big number: what you actually watch move */}
-        <div className="shrink-0 text-right md:absolute md:right-[3%] md:bottom-[12%]" style={{ color: alert ? '#FF4D4D' : '#fff' }}>
-          <div className="display" style={{ fontSize: 'clamp(26px, 4.2vw, 60px)', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-            {mode === 'safety' ? `${height} m` : `${avg}%`}
-          </div>
-          <div className="mono mt-2" style={{ color: alert ? '#FF4D4D' : 'rgba(255,255,255,0.65)' }}>
-            {mode === 'safety' ? (alert ? 'above safe height' : 'climbing height') : 'avg focus'}
-          </div>
-        </div>
 
+      {/* below the visual: outcome line (left) and, on phones, the big number (right) */}
+      <div className="mt-3 flex items-end justify-between gap-4">
+        <div
+          className="mono pl-[3%] transition-opacity duration-500 text-[10px] md:text-[11px] leading-snug"
+          style={{ color: isAgg ? '#FF6B6B' : '#9AA8FF', opacity: logged ? 1 : 0 }}
+        >
+          {isAgg ? (
+            <>
+              <span className="hidden md:inline">incident logged · ±5 s pose replay · sent for teacher review</span>
+              <span className="md:hidden">incident logged · teacher review</span>
+            </>
+          ) : (
+            <>
+              <span className="hidden md:inline">pattern over 4 weeks · shared with teacher · not a diagnosis</span>
+              <span className="md:hidden">4-week pattern · no diagnosis</span>
+            </>
+          )}
+        </div>
+        <div
+          className="shrink-0 text-right md:absolute md:right-[3%] md:bottom-[12%]"
+          style={{ color: alert ? LIFT : '#fff', textShadow: '0 2px 18px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.6)' }}
+        >
+          <div className="display flex items-baseline justify-end gap-2" style={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+            <span style={{ fontSize: 'clamp(32px, 4.6vw, 68px)', fontWeight: 500 }}>{value}</span>
+            <span style={{ fontSize: 'clamp(14px, 1.5vw, 22px)', fontWeight: 500, opacity: 0.8 }}>{unit}</span>
+          </div>
+          <div className="mono mt-2" style={{ color: alert ? LIFT : 'rgba(255,255,255,0.75)' }}>
+            {readoutLabel}
+            {readoutSub && <span className="block mt-1">{readoutSub}</span>}
+          </div>
+        </div>
       </div>
     </div>
   )

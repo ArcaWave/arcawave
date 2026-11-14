@@ -4,6 +4,7 @@ import Hero from './components/landing/Hero'
 import Core from './components/landing/Core'
 import Build from './components/landing/Build'
 import Vision from './components/landing/Vision'
+import CopyToast from './components/landing/CopyToast'
 
 /**
  * Four scrolls to understand the company:
@@ -20,6 +21,7 @@ function App() {
       <Core />
       <Build />
       <Vision />
+      <CopyToast />
     </main>
   )
 }

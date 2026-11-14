@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import useScrollProgress from '../../hooks/useScrollProgress'
 import WorkModal from './WorkModal'
 
 /**
@@ -51,8 +50,8 @@ export const ITEMS = [
   {
     kind: 'work',
     title: 'Gamani : Classroom Intelligence',
-    caption: 'Safety & Learning Intelligence · Classrooms',
-    point: 'One device that keeps the classroom safe and shows how each child learns.',
+    caption: 'Aggression & Early Detection · Classrooms',
+    point: 'One classroom device that records rough incidents and notices early signs, without identifying anyone.',
     img: '/assets/images/work/gamani-01.webp',
     pos: '50% 50%',
     // TODO: link or works list once there is somewhere to go
@@ -65,16 +64,6 @@ const Build = () => {
   const ref = useRef(null)
   const [openItem, setOpenItem] = useState(null)
 
-  // while the section holds, scrolling reveals each card's point in turn (they stay once shown)
-  const p = useScrollProgress(ref)
-  const [active, setActive] = useState(0)
-  useEffect(() => {
-    // none shown on arrival; one more appears at each step of the hold
-    const N = ITEMS.length
-    const pick = (v) => setActive(Math.min(N, Math.floor(v * (N + 1))))
-    pick(p.get())
-    return p.on('change', pick)
-  }, [p])
 
   // nav dropdown: categories with a works list open their full-screen view
   useEffect(() => {
@@ -112,7 +101,7 @@ const Build = () => {
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.8, delay: i * 0.12, ease }}
             >
-              <Card item={it} i={i} lit={i < active} onOpen={it.works ? () => setOpenItem(it) : undefined} />
+              <Card item={it} i={i} onOpen={it.works ? () => setOpenItem(it) : undefined} />
             </motion.div>
           ))}
         </div>
@@ -126,7 +115,7 @@ const Build = () => {
 }
 
 /** One work: a torn fragment + caption + title. */
-const Card = ({ item, i, lit, onOpen }) => {
+const Card = ({ item, i, onOpen }) => {
   const near = useNearViewport()
   const mask = `url(/assets/masks/torn-${(i % 3) + 1}.png)`
   const Wrap = item.href ? 'a' : onOpen ? 'button' : 'div'
@@ -198,8 +187,8 @@ const Card = ({ item, i, lit, onOpen }) => {
       </div>
       {item.point && (
         <p
-          className="mt-3 pl-[3%] flex items-start gap-3 text-[15px] leading-relaxed max-w-[36ch] transition-[opacity,transform] duration-600 ease-out-expo"
-          style={{ color: 'var(--ink)', opacity: lit ? 1 : 0, transform: lit ? 'none' : 'translateY(6px)' }}
+          className="mt-3 pl-[3%] flex items-start gap-3 text-[15px] leading-relaxed max-w-[36ch]"
+          style={{ color: 'var(--ink)' }}
         >
           <span aria-hidden className="block shrink-0 mt-[9px] rounded-full" style={{ width: 6, height: 6, background: 'var(--accent)' }} />
           <span>{item.point}</span>

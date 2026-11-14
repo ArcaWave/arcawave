@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ITEMS } from './Build'
+import { copyEmail } from '../../lib/copyEmail'
 
 /**
  * Nav — logo mark left, three links right.
@@ -70,10 +71,10 @@ const Nav = () => {
             >
               Work
             </a>
-            <a href="#vision" onClick={jumpTo('vision')} className="opacity-80 hover:opacity-100 transition-opacity">
+            <a href="#about" onClick={jumpTo('about')} className="opacity-80 hover:opacity-100 transition-opacity">
               About
             </a>
-            <a href="mailto:help@arcawave.xyz" className="opacity-100 hover:opacity-70 transition-opacity">
+            <a href="#" onClick={copyEmail} title="Copy our email" className="opacity-100 hover:opacity-70 transition-opacity">
               Contact ↗
             </a>
           </nav>
