@@ -67,14 +67,14 @@ const Nav = () => {
               aria-haspopup="menu"
               aria-expanded={open}
               onClick={jumpTo('build')}
-              className="inline-flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity"
+              className="tap inline-flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity"
             >
               Work
             </a>
-            <a href="#about" onClick={jumpTo('about')} className="opacity-80 hover:opacity-100 transition-opacity">
+            <a href="#about" onClick={jumpTo('about')} className="tap opacity-80 hover:opacity-100 transition-opacity">
               About
             </a>
-            <a href="#" onClick={copyEmail} title="Copy our email" className="opacity-100 hover:opacity-70 transition-opacity">
+            <a href="#" onClick={copyEmail} title="Copy our email" className="tap opacity-100 hover:opacity-70 transition-opacity">
               Contact ↗
             </a>
           </nav>

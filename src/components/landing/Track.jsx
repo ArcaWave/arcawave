@@ -21,6 +21,8 @@ const Track = ({ p, W, H, k, delay = 0, animate = true, showChip = true }) => {
   const chipH = 15 * k
   const chipW = (p.label.length * 6.4 + 38) * k
   const chipY = y0 - chipH - 4 * k
+  // keep the chip inside the frame: on phones the frame is the screen, so it would be cut off
+  const chipX = Math.max(2 * k, Math.min(x0, W - chipW - 2 * k))
   const jr = 2 * k
 
   return (
@@ -92,7 +94,7 @@ const Track = ({ p, W, H, k, delay = 0, animate = true, showChip = true }) => {
       ))}
 
       {showChip && (
-        <g transform={`translate(${x0} ${chipY})`}>
+        <g transform={`translate(${chipX} ${chipY})`}>
           <rect width={chipW} height={chipH} fill="var(--accent)" />
           <text
             x={6 * k}

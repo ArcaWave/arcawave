@@ -58,8 +58,24 @@ const Core = () => {
   const hold = useTransform(raw, (v) => Math.max(0, Math.min(1, (v - SPLIT) / (1 - SPLIT))))
   const beatAggression = useTransform(hold, [0.04, 0.46], [0, 1])
   const beatEarly = useTransform(hold, [0.54, 0.96], [0, 1])
-  const aggressionDim = useTransform(hold, [0.46, 0.56], [1, 0.35])
-  const earlyDim = useTransform(hold, [0, 0.46, 0.56], [0.35, 0.35, 1])
+  // desktop: both tracks side by side, the idle one dimmed.
+  // phones: there is only room for one, so they swap (one fades out, then the other fades in).
+  const phone = useRef(typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const on = () => {
+      phone.current = mq.matches
+      hold.set(hold.get() + 1e-6) // nudge so the two opacities recompute
+    }
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [hold])
+  const aggressionDim = useTransform(hold, (h) =>
+    phone.current ? 1 - clamp01((h - 0.46) / 0.05) : lerp(1, 0.35, clamp01((h - 0.46) / 0.1)),
+  )
+  const earlyDim = useTransform(hold, (h) =>
+    phone.current ? clamp01((h - 0.51) / 0.05) : lerp(0.35, 1, clamp01((h - 0.46) / 0.1)),
+  )
 
   // words + final block (DOM, on top of the canvas)
   const finalOpacity = useTransform(p, [0.85, 0.91], [0, 1])
@@ -159,7 +175,8 @@ const Core = () => {
       const sw = Math.min(maxW, maxH * (W / H))
       const sh = sw * (H / W)
       const sx = (cw - sw) / 2
-      const sy = (cw < 768 ? ch * 0.22 : ch * 0.3) + (maxH - sh) / 2
+      // phones: the scene is short, so it sits right under the word instead of mid-box
+      const sy = cw < 768 ? ch * 0.4 : ch * 0.3 + (maxH - sh) / 2
       const X = (u) => sx + u * sw
       const Y = (v) => sy + v * sh
 
@@ -285,8 +302,8 @@ const Core = () => {
   }, [p])
 
   return (
-    <section id="core" ref={ref} className="relative" style={{ height: '600vh' }}>
-      <div className="sticky top-0 h-screen overflow-hidden" style={{ background: '#0B0B0C' }}>
+    <section id="core" ref={ref} className="relative" style={{ height: '600vh', background: '#0B0B0C' }}>
+      <div className="sticky top-0 pin overflow-hidden" style={{ background: '#0B0B0C' }}>
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" aria-hidden />
 
         <Word p={p} range={SEE}>See.</Word>
@@ -301,7 +318,11 @@ const Core = () => {
           <div className="max-w-[1240px] w-full mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-16">
               {TRACKS.map((t) => (
-                <motion.div key={t.title} style={{ opacity: t.mode === 'aggression' ? aggressionDim : earlyDim }}>
+                <motion.div
+                  key={t.title}
+                  className="col-start-1 row-start-1 md:col-auto md:row-auto"
+                  style={{ opacity: t.mode === 'aggression' ? aggressionDim : earlyDim }}
+                >
                   <TrackVisual mode={t.mode} scene={t.scene} pick={t.pick} beat={t.mode === 'aggression' ? beatAggression : beatEarly} />
                   <h3 className="display text-white mt-4 md:mt-8" style={{ fontSize: 'clamp(26px, 4.6vw, 64px)' }}>
                     {t.title}
@@ -585,8 +606,8 @@ const Word = ({ p, range, children }) => {
   const y = useTransform(p, [a, b], [8, -8])
   return (
     <motion.div
-      style={{ opacity, y, top: '9vh' }}
-      className="absolute inset-x-0 flex justify-center pointer-events-none"
+      style={{ opacity, y }}
+      className="core-word absolute inset-x-0 flex justify-center pointer-events-none"
     >
       <span className="display text-white" style={{ fontSize: 'clamp(44px, 7.4vw, 108px)' }}>
         {children}

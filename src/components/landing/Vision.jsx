@@ -56,10 +56,10 @@ const Vision = () => {
       {/* About: who we are (left) · who we work with (right) · scroll on (bottom) */}
       <section id="about" ref={aboutRef} className="relative" style={{ height: '230vh' }}>
         <motion.div
-          className="sticky top-0 h-screen flex flex-col justify-center px-6 md:px-8 overflow-hidden"
+          className="sticky top-0 pin flex flex-col justify-center px-6 md:px-8 pt-12 md:pt-0 overflow-hidden"
           style={{ opacity: aboutOpacity, y: aboutY }}
         >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-start max-w-[1240px] w-full mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-9 md:gap-16 items-start max-w-[1240px] w-full mx-auto">
           {/* left — about */}
           <div>
             <Reveal>
@@ -68,20 +68,20 @@ const Vision = () => {
               </p>
             </Reveal>
             <Reveal delay={0.08}>
-              <h2 className="display mt-6" style={{ fontSize: 'clamp(28px, 3.6vw, 52px)', maxWidth: '18ch' }}>
+              <h2 className="display mt-4 md:mt-6" style={{ fontSize: 'clamp(28px, 3.6vw, 52px)', maxWidth: '18ch' }}>
                 {ABOUT.title}
               </h2>
             </Reveal>
             <Reveal delay={0.16}>
               <p
-                className="mt-6 text-[15px] md:text-[17px] leading-relaxed"
+                className="mt-4 md:mt-6 text-[15px] md:text-[17px] leading-relaxed"
                 style={{ color: 'var(--ink-2)', maxWidth: '46ch' }}
               >
                 {ABOUT.body}
               </p>
             </Reveal>
             <Reveal delay={0.24}>
-              <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[14px] font-medium">
+              <ul className="mt-6 md:mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[14px] font-medium">
                 {ABOUT.keywords.map((w) => (
                   <li key={w} className="flex items-center gap-2">
                     <span aria-hidden className="block rounded-full" style={{ width: 5, height: 5, background: 'var(--accent)' }} />
@@ -99,7 +99,7 @@ const Vision = () => {
                 Partners &amp; collaborators
               </p>
             </Reveal>
-            <div className="mt-8 md:mt-10 flex flex-wrap items-center gap-x-5 gap-y-8 md:gap-x-10">
+            <div className="mt-5 md:mt-10 flex flex-wrap items-center gap-x-5 gap-y-6 md:gap-y-8 md:gap-x-10">
               {PARTNERS.map((pt, i) => (
                 <motion.div
                   key={pt.name}
@@ -124,7 +124,7 @@ const Vision = () => {
 
         {/* bottom — keep going */}
         <motion.div
-          className="absolute inset-x-0 bottom-[6vh] flex justify-center"
+          className="about-cue absolute inset-x-0 bottom-[6%] flex justify-center"
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.15 }}
@@ -146,7 +146,7 @@ const Vision = () => {
       </section>
 
       <section id="vision" ref={ref} className="relative" style={{ height: '420vh' }}>
-        <div className="sticky top-0 h-screen overflow-hidden">
+        <div className="sticky top-0 pin overflow-hidden">
           <motion.div
             className="absolute inset-0 flex items-center justify-center text-center px-6"
             style={{ opacity: oneOpacity, y: oneY }}
@@ -162,15 +162,15 @@ const Vision = () => {
             className="absolute inset-0 flex items-center justify-center text-center px-6"
             style={{ opacity: twoOpacity, y: twoY }}
           >
-            <p className="display" style={{ fontSize: 'clamp(26px, 3.6vw, 56px)', maxWidth: '22ch' }}>
+            <p className="display" style={{ fontSize: 'clamp(26px, 3.6vw, 56px)', maxWidth: '22ch', textWrap: 'balance' }}>
               Building the intelligence layer
-              <br />
+              <br className="hidden md:inline" />{' '}
               between people and the physical world.
             </p>
           </motion.div>
 
           <motion.div
-            className="absolute inset-x-0 bottom-[10vh] flex flex-col items-center gap-4"
+            className="absolute inset-x-0 bottom-[10%] flex flex-col items-center gap-4"
             style={{ opacity: signOpacity }}
           >
             <img

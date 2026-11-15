@@ -174,7 +174,21 @@ body {
 .sv-pulse { animation: sv-pulse 1s ease-in-out infinite; }
 @keyframes sv-bar { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
 .sv-bar { animation: sv-bar 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@media (max-width: 767px) { :root { --sv-ratio: 16 / 8; } }
+
+/* pinned panels: the height that is actually visible on phones (browser bars shown), not the
+   tall 100vh that hides the bottom of the panel behind the toolbar */
+.pin { height: 100vh; height: 100svh; }
+
+/* See / Understand / Respond word: near the top on desktop, just above the scene on phones */
+.core-word { top: 9%; }
+@media (max-width: 767px) { .core-word { top: 25%; } }
+
+/* About: on short phones the scroll cue would sit on the partner logos */
+@media (max-width: 767px) and (max-height: 620px) { .about-cue { display: none; } }
+
+/* nav links: a finger-sized hit area without changing the layout */
+.tap { position: relative; }
+.tap::after { content: ''; position: absolute; inset: -12px -8px; }
 
 /* What we're doing: pinned for ~one screen of scroll on desktop */
 .build-inner { padding-top: 14vh; padding-bottom: 14vh; }
