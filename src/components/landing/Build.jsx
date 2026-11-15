@@ -52,7 +52,7 @@ export const ITEMS = [
     title: 'Gamani : Classroom Intelligence',
     caption: 'Aggression & Early Detection · Classrooms',
     point: 'One classroom device that records rough incidents and notices early signs, without identifying anyone.',
-    img: '/assets/images/work/gamani-01.webp',
+    img: '/assets/images/work/gamani-02.webp',
     pos: '50% 50%',
     // TODO: link or works list once there is somewhere to go
   },
