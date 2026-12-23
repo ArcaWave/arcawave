@@ -1,0 +1,10 @@
+# Arcawave
+
+> Arcawave builds AI products and interactive exhibition experiences for children. 아카웨이브는 AI 인터랙티브 전시와 어린이 체험전시를 기획·제작합니다.
+
+## Pages
+- [English home](https://www.arcawave.xyz/): AI for how children learn, play, and grow. MongleKids, interactive exhibitions, Gamani.
+- [한국어](https://www.arcawave.xyz/ko/): 인터랙티브 전시·어린이 체험전시 제작 안내, 제작 사례와 의뢰 방법.
+
+## Contact
+- Exhibition commissions / 전시 제작 의뢰: help@arcawave.xyz
